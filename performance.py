@@ -72,35 +72,39 @@ def run_benchmarks():
     rows = []
     print("\nPERFORMANCE ANALYSIS")
     print("Sorting benchmarks use the same generated input for both algorithms.")
+    col_algorithm = "Algorithm"
+    col_input_size = "Input Size"
+    col_time = "Execution Time (s)"
+
     for size in (10, 100, 500, 1000):
         parcels = make_parcels(size)
         # Bubble sort is quadratic; cap the largest benchmark if the machine is slow.
         insertion_time = timed_call(insertion_sort_parcels, parcels, "priority", repeats=3)
         bubble_time = timed_call(bubble_sort_parcels, parcels, "priority", repeats=3)
-        rows.append({"algorithm":"Insertion Sort", "input_size":size, "time_seconds":insertion_time})
-        rows.append({"algorithm":"Bubble Sort", "input_size":size, "time_seconds":bubble_time})
+        rows.append({col_algorithm: "Insertion Sort", col_input_size: size, col_time: insertion_time})
+        rows.append({col_algorithm: "Bubble Sort", col_input_size: size, col_time: bubble_time})
         print(f"n={size:4} | Insertion={insertion_time:.6f}s | Bubble={bubble_time:.6f}s")
 
     for size in (10, 50, 100, 200):
         parcels = make_parcels(size, seed=100)
         capacity = 100
         knapsack_time = timed_call(solve_knapsack, parcels, capacity, repeats=3)
-        rows.append({"algorithm":"0/1 Knapsack DP", "input_size":size, "time_seconds":knapsack_time})
+        rows.append({col_algorithm: "0/1 Knapsack DP", col_input_size: size, col_time: knapsack_time})
         print(f"Knapsack n={size:4}, capacity={capacity} | {knapsack_time:.6f}s")
 
     # Graph algorithms are measured on increasing graph sizes.
     for size in (10, 50, 100, 200):
         graph = make_graph(size)
         dijkstra_time = timed_call(dijkstra, graph, "N0", repeats=3)
-        rows.append({"algorithm":"Dijkstra", "input_size":size, "time_seconds":dijkstra_time})
+        rows.append({col_algorithm: "Dijkstra", col_input_size: size, col_time: dijkstra_time})
         matrix = make_distance_matrix(size)
         tsp_time = timed_call(nearest_neighbor_tsp, matrix, "N0", repeats=3)
-        rows.append({"algorithm":"Nearest Neighbor TSP", "input_size":size, "time_seconds":tsp_time})
+        rows.append({col_algorithm: "Nearest Neighbor TSP", col_input_size: size, col_time: tsp_time})
         print(f"Graph size={size:4} | Dijkstra={dijkstra_time:.6f}s | TSP={tsp_time:.6f}s")
 
     csv_path = RESULTS_DIR / "performance_results.csv"
     with csv_path.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=["algorithm", "input_size", "time_seconds"])
+        writer = csv.DictWriter(f, fieldnames=[col_algorithm, col_input_size, col_time])
         writer.writeheader()
         writer.writerows(rows)
     print(f"\nSaved benchmark data to: {csv_path}")
@@ -108,16 +112,16 @@ def run_benchmarks():
     try:
         import matplotlib.pyplot as plt
         for algorithm in ("Insertion Sort", "Bubble Sort", "0/1 Knapsack DP", "Dijkstra", "Nearest Neighbor TSP"):
-            subset = [r for r in rows if r["algorithm"] == algorithm]
+            subset = [r for r in rows if r[col_algorithm] == algorithm]
             plt.plot(
-                [r["input_size"] for r in subset],
-                [r["time_seconds"] for r in subset],
+                [r[col_input_size] for r in subset],
+                [r[col_time] for r in subset],
                 marker="o",
                 label=algorithm
             )
-        plt.xlabel("Input size (parcels or graph vertices)")
-        plt.ylabel("Median execution time (seconds)")
-        plt.title("Mini-Courier Planner: Runtime Comparison")
+        plt.xlabel("Input Size (Parcels / Graph Nodes)")
+        plt.ylabel("Median Runtime (Seconds)")
+        plt.title("Mini-Courier Planner — Algorithm Runtime Scaling")
         plt.legend()
         plt.grid(True)
         plt.tight_layout()
